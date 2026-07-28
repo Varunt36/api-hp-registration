@@ -41,9 +41,9 @@ _FRAGMENTS = {"member_card.html"}
 # Subjects mirror the production ones in app/services/email_service.py, prefixed
 # so a test send is never mistaken for the real thing in an inbox.
 _SUBJECTS = {
-    "registration_email.html": "HariPrabodham Germany 2026 Registration Confirmation - Test User",
+    "registration_email.html": "HPAM Germany 2026 Registration Confirmation - Test User",
     "transport_guide_email.html": "HariPrabodham Germany 2026 - Transportation Guide",
-    "logistics_email.html": "HariPrabodham Germany 2026 - Travel & Transportation",
+    "logistics_email.html": "HPAM Germany 2026 - Travel, Transportation & City Tour",
     "form_reminder_email.html": "Travel & Accommodation details — HariPrabodham Amrut Mahotsav Germany 2026",
     "city_tour_email.html": "HariPrabodham Germany 2026 - City Tour",
 }

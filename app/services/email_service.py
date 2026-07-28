@@ -117,7 +117,7 @@ def send_combined_qr_email(to_email: str, members_qr: List[Dict], reference: str
 
     first = html.escape(members_qr[0]["member_name"])
     suffix = "" if len(members_qr) == 1 else f" (+{len(members_qr) - 1})"
-    subject = f"HariPrabodham Germany 2026 Registration Confirmation - {first}{suffix}"
+    subject = f"HPAM Germany 2026 Registration Confirmation - {first}{suffix}"
 
     payload = {"from": settings.resend_from_email, "to": [to], "subject": subject, "html": body, "attachments": attachments}
 
@@ -150,7 +150,7 @@ def send_logistics_email(to_email: str) -> None:
         .replace("{{BLUE_MIRAGE_FONT_URL}}", html.escape(_BLUE_MIRAGE_FONT_URL))
     )
 
-    subject = "HariPrabodham Germany 2026 - Travel & Transportation"
+    subject = "HPAM Germany 2026 - Travel, Transportation & City Tour"
 
     payload = {"from": settings.resend_from_email, "to": [to], "subject": subject, "html": body}
 
