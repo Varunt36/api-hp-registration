@@ -12,21 +12,35 @@ logger = logging.getLogger(__name__)
 stripe.api_key = settings.stripe_secret_key
 
 
-def create_stripe_session(intent_id: str, amount: float, member_count: int) -> str:
-    label = f"{member_count} member{'s' if member_count > 1 else ''}"
+def member_label(member_count: int) -> str:
+    return f"{member_count} member{'s' if member_count > 1 else ''}"
+
+
+def create_stripe_session(
+    intent_id: str,
+    amount: float,
+    product_name: str,
+    success_path: str = "/payment/success",
+    allow_promotion_codes: bool = True,
+) -> str:
+    """Open a Checkout session. `product_name` is what the payer sees on the
+    checkout page and on the emailed Stripe receipt, so it carries the
+    product framing (registration vs. donation)."""
     try:
         session = stripe.checkout.Session.create(
             line_items=[{
                 "price_data": {
                     "currency": "eur",
-                    "product_data": {"name": f"HP Amrut Mahotsav Registration ({label})"},
-                    "unit_amount": int(amount * 100),
+                    "product_data": {"name": product_name},
+                    # round() before int(): int(30.0 * 100) can land on 2999
+                    # for amounts that are not exactly representable.
+                    "unit_amount": round(amount * 100),
                 },
                 "quantity": 1,
             }],
             mode="payment",
-            allow_promotion_codes=True,
-            success_url=f"{settings.frontend_url}/payment/success?intent_id={intent_id}",
+            allow_promotion_codes=allow_promotion_codes,
+            success_url=f"{settings.frontend_url}{success_path}?intent_id={intent_id}",
             cancel_url=f"{settings.frontend_url}/payment/cancel",
             client_reference_id=intent_id,
         )
@@ -34,7 +48,7 @@ def create_stripe_session(intent_id: str, amount: float, member_count: int) -> s
         logger.exception("Stripe session creation failed")
         raise PaymentError("Payment session could not be created. Please try again.")
 
-    logger.info(f"Stripe session created: intent={intent_id} members={member_count} EUR{amount:.2f}")
+    logger.info(f"Stripe session created: intent={intent_id} item={product_name!r} EUR{amount:.2f}")
     return session.url
 
 

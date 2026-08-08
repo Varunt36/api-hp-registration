@@ -23,6 +23,7 @@ _REGISTRATION_TEMPLATE = _load("registration_email.html")
 _MEMBER_CARD_TEMPLATE = _load("member_card.html")
 _TRANSPORT_TEMPLATE = _load("transport_guide_email.html")
 _LOGISTICS_TEMPLATE = _load("logistics_email.html")
+_CITY_TOUR_CONFIRMATION_TEMPLATE = _load("city_tour_confirmation_email.html")
 
 
 def _load_bytes(filename: str) -> bytes:
@@ -138,6 +139,30 @@ def send_transport_guide_email(to_email: str) -> None:
 
     resend.Emails.send(payload)
     logger.info(f"Sent transport guide email to {_mask_email(to)}")
+
+
+def send_city_tour_confirmation_email(to_email: str, reference: str, member_names: List[str], amount: float) -> None:
+    to = to_email.replace("\r", "").replace("\n", "").strip()
+
+    rows = "\n".join(
+        f'<tr><td style="padding:5px 0;line-height:1.5">'
+        f'<span style="color:#c89a52">&#10022;</span>&nbsp;{_safe(name)}</td></tr>'
+        for name in member_names
+    )
+
+    body = (
+        _CITY_TOUR_CONFIRMATION_TEMPLATE
+        .replace("{{MEMBERS_SECTION}}", rows)
+        .replace("{{REFERENCE}}", html.escape(reference))
+        .replace("{{AMOUNT}}", f"{amount:.2f}")
+        .replace("{{BLUE_MIRAGE_FONT_URL}}", html.escape(_BLUE_MIRAGE_FONT_URL))
+    )
+
+    subject = f"Berlin City Tour Confirmed - {reference}"
+    payload = {"from": settings.resend_from_email, "to": [to], "subject": subject, "html": body}
+
+    resend.Emails.send(payload)
+    logger.info(f"Sent city tour confirmation ({reference}) to {_mask_email(to)}")
 
 
 def send_logistics_email(to_email: str) -> None:
