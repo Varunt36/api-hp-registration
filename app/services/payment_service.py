@@ -10,6 +10,8 @@ import logging
 from datetime import datetime, timezone, timedelta
 from typing import Literal, Optional
 
+from pydantic import BaseModel
+
 from app.core.exceptions import QuotaExceededError, RegistrationInsertError
 from app.core.supabase import supabase
 from app.models.registration import RegistrationInput
@@ -24,29 +26,48 @@ from app.services.registration_service import (
 logger = logging.getLogger(__name__)
 
 Provider = Literal["stripe", "paypal"]
+Kind = Literal["event_registration", "city_tour"]
 _INTENT_TTL = timedelta(hours=1)
 
-def create_intent(*, provider: Provider, payload: RegistrationInput, amount: float, currency: str = "EUR") -> str:
+def create_intent(
+    *,
+    provider: Provider,
+    payload: BaseModel,
+    amount: float,
+    currency: str = "EUR",
+    kind: Kind = "event_registration",
+) -> str:
+    """Stash a checkout payload. `kind` tells the webhook which completer to
+    run — payload is opaque JSONB, so it is the only thing distinguishing a
+    city tour booking from an event registration."""
     expires_at = (datetime.now(timezone.utc) + _INTENT_TTL).isoformat()
-    result = supabase.table("payment_intents").insert({
+    row = {
         "provider": provider,
         "payload": payload.model_dump(mode="json"),
         "amount": amount,
         "currency": currency,
         "status": "pending",
         "expires_at": expires_at,
-    }).execute()
+    }
+    # Only sent when it differs from the column default, so the live
+    # registration flow keeps working if the code is deployed before
+    # sql/city_tour.sql has been run. Without this, a missed migration takes
+    # every registration down, not just the city tour.
+    if kind != "event_registration":
+        row["kind"] = kind
+
+    result = supabase.table("payment_intents").insert(row).execute()
     if not result.data:
         raise RuntimeError("Failed to create payment_intent")
     intent_id = result.data[0]["id"]
-    logger.info(f"intent created: id={intent_id} provider={provider}")
+    logger.info(f"intent created: id={intent_id} kind={kind} provider={provider}")
     return intent_id
 
 
 def get_pending_intent(intent_id: str) -> Optional[dict]:
     result = (
         supabase.table("payment_intents")
-        .select("id, provider, payload, amount, currency, status")
+        .select("id, kind, provider, payload, amount, currency, status")
         .eq("id", intent_id).eq("status", "pending").execute()
     )
     return result.data[0] if result.data else None
@@ -92,6 +113,46 @@ def lookup_intent_status(intent_id: str) -> Optional[dict]:
         "reference": row.get("reference"),
         "failure_reason": row.get("failure_reason"),
     }
+
+
+def get_intent_kind(intent_id: str) -> Optional[str]:
+    """Not filtered on 'pending': a redelivered webhook names an already-consumed
+    intent and still has to reach its completer's idempotency check."""
+    result = supabase.table("payment_intents").select("kind").eq("id", intent_id).execute()
+    return result.data[0]["kind"] if result.data else None
+
+
+def dispatch_completion(
+    intent_id: str,
+    transaction_id: str,
+    provider: str,
+    provider_order_id: str | None = None,
+    paid_amount: float | None = None,
+) -> None:
+    """Route a confirmed payment to the completer for its product."""
+    # Function-local: city_tour_service imports the intent helpers from here.
+    from app.services import city_tour_service
+
+    kind = get_intent_kind(intent_id)
+
+    if kind == "city_tour":
+        city_tour_service.complete_city_tour_payment(
+            intent_id=intent_id,
+            transaction_id=transaction_id,
+            paid_amount=paid_amount,
+        )
+    elif kind == "event_registration":
+        complete_payment(
+            intent_id=intent_id,
+            transaction_id=transaction_id,
+            provider=provider,
+            provider_order_id=provider_order_id,
+            paid_amount=paid_amount,
+        )
+    else:
+        # Money has already changed hands and this runs in a background task,
+        # so log rather than raise.
+        logger.error(f"[FAIL] cannot dispatch kind={kind!r}: intent={intent_id} txn={transaction_id}")
 
 
 def mark_intent_failed(intent_id: str, reason: str) -> None:

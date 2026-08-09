@@ -14,13 +14,18 @@ from app.models.payment import (
 from app.models.registration import MemberInput
 from app.services import payment_service
 from app.services.registration_service import check_country_quota
-from app.services.stripe_service import create_stripe_session, verify_stripe_event
+from app.services.stripe_service import create_stripe_session, member_label, verify_stripe_event
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
 
 EVENT_DATE = date(2026, 8, 15)
 FREE_AGE_UNDER = 5
+
+# Stripe reports 'no_payment_required' when a promotion code brings the total
+# to zero — nothing was charged, but the registration is real and must be
+# booked. The remaining value, 'unpaid', is the one to skip.
+_SETTLED_STATUSES = ("paid", "no_payment_required")
 
 
 def _age_at(dob: date, event: date) -> int:
@@ -55,7 +60,11 @@ def create_payment(data: CreatePaymentRequest):
         amount=amount,
     )
 
-    payment_url = create_stripe_session(intent_id, amount, len(data.members))
+    payment_url = create_stripe_session(
+        intent_id,
+        amount,
+        product_name=f"HP Amrut Mahotsav Registration ({member_label(len(data.members))})",
+    )
 
     return CreatePaymentResponse(payment_url=payment_url, reference=intent_id)
 
@@ -88,13 +97,20 @@ async def stripe_webhook(request: Request, background_tasks: BackgroundTasks):
 
     event_type = event["type"]
 
-    if event_type == "checkout.session.completed":
+    # async_payment_succeeded fires hours/days after checkout for SEPA, Klarna,
+    # iDEAL, Bancontact and BLIK. Both completers are idempotent, so it is safe
+    # even if checkout.session.completed already fired for the same session.
+    if event_type in ("checkout.session.completed", "checkout.session.async_payment_succeeded"):
         session = event["data"]["object"]
         payment_status = session.get("payment_status")
         intent_id = session.get("client_reference_id")
-        logger.info(f"[WEBHOOK 3/5] checkout.session.completed: payment_status={payment_status} intent_id={intent_id}")
+        logger.info(f"[WEBHOOK 3/5] {event_type}: payment_status={payment_status} intent_id={intent_id}")
 
-        if payment_status != "paid":
+        # Only checkout.session.completed can arrive unpaid: it fires when the
+        # session finishes, which for SEPA/Klarna is before funds settle.
+        # async_payment_succeeded fires only after payment actually succeeded,
+        # so it is intentionally not gated on payment_status.
+        if event_type == "checkout.session.completed" and payment_status not in _SETTLED_STATUSES:
             logger.info(f"[WEBHOOK 4/5] payment_status is not 'paid' ({payment_status}) — skipping")
             return {"status": "ok"}
         if not intent_id:
@@ -105,33 +121,9 @@ async def stripe_webhook(request: Request, background_tasks: BackgroundTasks):
         # amount_total is the actual charged total in cents, after any voucher/discount.
         amount_total = session.get("amount_total")
         paid_amount = amount_total / 100 if amount_total is not None else None
-        logger.info(f"[WEBHOOK 4/5] scheduling complete_payment: intent={intent_id} txn={txn} paid={paid_amount}")
+        logger.info(f"[WEBHOOK 4/5] scheduling completion: intent={intent_id} txn={txn} paid={paid_amount}")
         background_tasks.add_task(
-            payment_service.complete_payment,
-            intent_id=intent_id,
-            transaction_id=txn,
-            provider="stripe",
-            provider_order_id=session.get("id"),
-            paid_amount=paid_amount,
-        )
-        logger.info(f"[WEBHOOK 5/5] background task scheduled — returning 200 to Stripe")
-
-    elif event_type == "checkout.session.async_payment_succeeded":
-        # Fires hours/days after checkout for async methods (SEPA, Klarna, iDEAL, Bancontact, BLIK).
-        # complete_payment is idempotent — safe even if checkout.session.completed already fired.
-        session = event["data"]["object"]
-        intent_id = session.get("client_reference_id")
-        logger.info(f"[WEBHOOK 3/5] checkout.session.async_payment_succeeded: intent_id={intent_id}")
-        if not intent_id:
-            logger.warning(f"[WEBHOOK 4/5] missing client_reference_id (session={session.get('id')}) — cannot complete")
-            return {"status": "ok"}
-        txn = session.get("payment_intent") or session["id"]
-        # amount_total is the actual charged total in cents, after any voucher/discount.
-        amount_total = session.get("amount_total")
-        paid_amount = amount_total / 100 if amount_total is not None else None
-        logger.info(f"[WEBHOOK 4/5] scheduling complete_payment: intent={intent_id} txn={txn} paid={paid_amount}")
-        background_tasks.add_task(
-            payment_service.complete_payment,
+            payment_service.dispatch_completion,
             intent_id=intent_id,
             transaction_id=txn,
             provider="stripe",

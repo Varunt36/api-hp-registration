@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="x-apple-disable-message-reformatting" />
+    <title>Berlin City Tour &mdash; Booking Confirmed</title>
+    <style>
+      @import url("https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=Cormorant+Garamond:wght@400;500;600;700&family=Source+Sans+3:wght@300;400;500;600&display=swap");
+
+      /* Custom font — only renders in Apple Mail / iOS Mail; others use fallback. */
+      @font-face {
+        font-family: "blue_mirage";
+        src: url("{{BLUE_MIRAGE_FONT_URL}}") format("woff2");
+        font-weight: 100 900;
+        font-style: normal;
+      }
+
+      body,
+      table,
+      td,
+      p,
+      a {
+        -webkit-text-size-adjust: 100%;
+        -ms-text-size-adjust: 100%;
+      }
+      table,
+      td {
+        mso-table-lspace: 0pt;
+        mso-table-rspace: 0pt;
+        border-collapse: collapse;
+      }
+      body {
+        margin: 0 !important;
+        padding: 0 !important;
+        width: 100% !important;
+        font-family: "Source Sans 3", Helvetica, Arial, sans-serif;
+        background-color: #f4eef7;
+        color: #2d1b4e;
+      }
+      .email-wrapper {
+        max-width: 600px;
+        width: 100%;
+        margin: 0 auto;
+        background: #ffffff;
+        border-radius: 14px;
+        overflow: hidden;
+        box-shadow: 0 4px 20px rgba(75, 30, 120, 0.1);
+      }
+      @media screen and (max-width: 600px) {
+        .px {
+          padding-left: 22px !important;
+          padding-right: 22px !important;
+        }
+      }
+    </style>
+  </head>
+
+  <body>
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color: #f4eef7">
+      <tr>
+        <td align="center" style="padding: 28px 12px">
+          <table role="presentation" class="email-wrapper" cellpadding="0" cellspacing="0">
+            <!-- Header -->
+            <tr>
+              <td align="center" style="background: linear-gradient(135deg, #4a2872 0%, #6b3fa0 100%); background-color: #4a2872; padding: 34px 24px">
+                <p style="margin: 0 0 6px; font-family: 'Cormorant Garamond', Georgia, serif; font-size: 15px; letter-spacing: 2px; text-transform: uppercase; color: #e6d4f5">
+                  HariPrabodham &middot; Amrut Mahotsav
+                </p>
+                <p style="margin: 0; font-family: 'Playfair Display', Georgia, serif; font-size: 28px; font-weight: 700; color: #ffffff">
+                  Germany 2026
+                </p>
+              </td>
+            </tr>
+
+            <!-- Confirmation -->
+            <tr>
+              <td class="px" align="center" style="padding: 34px 40px 8px">
+                <p style="margin: 0 0 10px; font-size: 16px; color: #5b4a72">Jai Swaminarayan &#128591;</p>
+                <p style="margin: 0 0 6px; font-family: 'Playfair Display', Georgia, serif; font-size: 24px; font-weight: 700; color: #4a2872">
+                  Your Berlin City Tour place is confirmed
+                </p>
+                <p style="margin: 0; font-size: 15px; line-height: 1.6; color: #5b4a72">
+                  Thank you for your donation. We have received it and reserved your seats.
+                </p>
+              </td>
+            </tr>
+
+            <!-- Reference -->
+            <tr>
+              <td class="px" align="center" style="padding: 24px 40px 8px">
+                <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="background: #f7f2fb; border: 1px solid #e3d5f2; border-radius: 10px">
+                  <tr>
+                    <td align="center" style="padding: 18px 16px">
+                      <p style="margin: 0 0 6px; font-size: 12px; letter-spacing: 1.5px; text-transform: uppercase; color: #8a7aa3">
+                        Booking reference
+                      </p>
+                      <p style="margin: 0; font-family: 'Playfair Display', Georgia, serif; font-size: 24px; font-weight: 700; letter-spacing: 1px; color: #4a2872">
+                        {{REFERENCE}}
+                      </p>
+                    </td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+
+            <!-- Attendees -->
+            <tr>
+              <td class="px" style="padding: 22px 40px 0">
+                <p style="margin: 0 0 10px; font-family: 'Playfair Display', Georgia, serif; font-size: 17px; font-weight: 600; color: #4a2872">
+                  Attendees
+                </p>
+                <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="font-size: 15px; color: #2d1b4e">
+                  {{MEMBERS_SECTION}}
+                </table>
+              </td>
+            </tr>
+
+            <!-- Tour detail -->
+            <tr>
+              <td class="px" style="padding: 24px 40px 0">
+                <p style="margin: 0 0 10px; font-family: 'Playfair Display', Georgia, serif; font-size: 17px; font-weight: 600; color: #4a2872">
+                  Tour Detail
+                </p>
+                <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="font-size: 15px; color: #2d1b4e">
+                  <tr>
+                    <td style="padding: 5px 0; line-height: 1.5">
+                      <span style="color: #c89a52">&#10022;</span>&nbsp;
+                      <strong style="color: #4a2872">Date:</strong> Tuesday, 18 August
+                    </td>
+                  </tr>
+                  <tr>
+                    <td style="padding: 5px 0; line-height: 1.5">
+                      <span style="color: #c89a52">&#10022;</span>&nbsp;
+                      <strong style="color: #4a2872">Departure:</strong> 10:00 AM (from Hotel Berlin)
+                    </td>
+                  </tr>
+                  <tr>
+                    <td style="padding: 5px 0; line-height: 1.5">
+                      <span style="color: #c89a52">&#10022;</span>&nbsp;
+                      <strong style="color: #4a2872">Duration:</strong> Approximately 3 hours
+                    </td>
+                  </tr>
+                  <tr>
+                    <td style="padding: 5px 0; line-height: 1.5">
+                      <span style="color: #c89a52">&#10022;</span>&nbsp;
+                      <strong style="color: #4a2872">Transportation:</strong> Private air-conditioned coach
+                    </td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+
+            <!-- Contact -->
+            <tr>
+              <td class="px" align="center" style="padding: 26px 40px 34px">
+                <p style="margin: 0 0 4px; font-size: 14px; color: #5b4a72">
+                  Any questions? Contact
+                </p>
+                <p style="margin: 0; font-size: 15px; color: #4a2872">
+                  <strong>Varun Thaker</strong> &nbsp;&middot;&nbsp;
+                  <a href="tel:+4917685645884" style="color: #6b3fa0; text-decoration: none">+49 176 85645884</a>
+                </p>
+              </td>
+            </tr>
+
+            <!-- Footer -->
+            <tr>
+              <td align="center" style="background: #f7f2fb; padding: 18px 24px">
+                <p style="margin: 0; font-size: 12px; color: #8a7aa3">
+                  HariPrabodham Germany &middot; Amrut Mahotsav 2026
+                </p>
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>

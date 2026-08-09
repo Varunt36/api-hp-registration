@@ -23,6 +23,8 @@ class Settings(BaseSettings):
 
     price_per_person_eur: float = 290.0
 
+    city_tour_donation_eur: float = 30.0
+
     class Config:
         env_file = ".env"
         extra = "ignore"
