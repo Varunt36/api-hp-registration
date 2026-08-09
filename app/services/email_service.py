@@ -141,7 +141,7 @@ def send_transport_guide_email(to_email: str) -> None:
     logger.info(f"Sent transport guide email to {_mask_email(to)}")
 
 
-def send_city_tour_confirmation_email(to_email: str, reference: str, member_names: List[str], amount: float) -> None:
+def send_city_tour_confirmation_email(to_email: str, reference: str, member_names: List[str]) -> None:
     to = to_email.replace("\r", "").replace("\n", "").strip()
 
     rows = "\n".join(
@@ -154,7 +154,6 @@ def send_city_tour_confirmation_email(to_email: str, reference: str, member_name
         _CITY_TOUR_CONFIRMATION_TEMPLATE
         .replace("{{MEMBERS_SECTION}}", rows)
         .replace("{{REFERENCE}}", html.escape(reference))
-        .replace("{{AMOUNT}}", f"{amount:.2f}")
         .replace("{{BLUE_MIRAGE_FONT_URL}}", html.escape(_BLUE_MIRAGE_FONT_URL))
     )
 

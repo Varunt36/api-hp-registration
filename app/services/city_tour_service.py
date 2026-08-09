@@ -113,7 +113,6 @@ def complete_city_tour_payment(intent_id: str, transaction_id: str, paid_amount:
             data.email,
             reference=reference,
             member_names=[m.full_name for m in data.members],
-            amount=amount,
         )
         supabase.table("city_tour_registrations").update({"emails_sent": True}).eq("id", registration_id).execute()
     except Exception:

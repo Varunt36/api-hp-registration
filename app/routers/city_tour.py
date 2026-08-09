@@ -32,7 +32,7 @@ def create_city_tour_payment(data: CityTourInput):
         intent_id,
         amount,
         # Shown on the Stripe checkout page and receipt, so it says donation.
-        product_name=f"HPAM Berlin City Tour — Donation ({member_label(count)})",
+        product_name=f"Donation ({member_label(count)})",
         success_path="/city-tour/success",
     )
 
